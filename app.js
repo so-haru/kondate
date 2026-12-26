@@ -17,7 +17,7 @@ let occurrences = new Map();    // 料理名 → 登場した日の一覧（日�
 let loadedAt = 0;
 let currentHash = null;
 let pastOpen = false;
-let period = null;              // 買い物リストの期間 { from, to }
+const skippedDates = new Set(); // 買い物リストで選択を外した日。新しく増えた日は選択済みになる
 let undoChecks = null;          // 「全部外す」の直前の状態
 let historySort = 'recent';
 let historyKind = 'すべて';
@@ -230,12 +230,6 @@ function saveChecks(checks) {
 }
 let checks = readChecks();
 
-function defaultPeriod() {
-  const next = days.find((day) => day.date >= today());
-  const weekEnd = addDays(today(), 6);
-  const from = next && next.date > weekEnd ? next.date : today();
-  return { from, to: addDays(from, 6) };
-}
 // 食材名ごとにまとめ、同じ単位の数量だけを合計する。
 // チェックは「どの日のどの料理の分か」で覚えるので、翌週の同じ食材は未チェックになる。
 function collect(targetDays) {
@@ -281,30 +275,35 @@ function itemRow(item) {
     el('span', { class: 'amount' }, amounts)));
 }
 function shoppingScreen() {
-  period = period || defaultPeriod();
-  const setPeriod = (from, to) => { period = { from, to }; render(); };
-  const start = defaultPeriod().from;
-  const presets = [['3日分', 3], ['1週間分', 7], ['2週間分', 14]].map(([label, count]) => {
-    const to = addDays(start, count - 1);
-    return choiceButton(label, period.from === start && period.to === to, () => setPeriod(start, to));
-  });
-  const fromInput = el('input', { type: 'date', value: period.from, onchange: () => {
-    if (fromInput.value) setPeriod(fromInput.value, fromInput.value > period.to ? fromInput.value : period.to);
-  } });
-  const toInput = el('input', { type: 'date', value: period.to, onchange: () => {
-    if (toInput.value) setPeriod(toInput.value < period.from ? toInput.value : period.from, toInput.value);
-  } });
-  const dates = days.map((day) => day.date).filter((date) => date >= period.from && date <= period.to);
-  const head = [
-    el('h1', {}, '買い物リスト'),
-    el('div', { class: 'choices' }, presets),
-    el('div', { class: 'range' },
-      el('label', {}, 'いつから', fromInput),
-      el('label', {}, 'いつまで', toInput)),
-    el('p', { class: 'covered' }, dates.length
-      ? `献立がある日：${dates.map(shortDate).join('、')}`
-      : 'この期間に献立はありません。'),
-  ];
+  const choices = days.map((day) => day.date).filter((date) => date >= today());
+  const head = [el('h1', {}, '買い物リスト')];
+  if (!choices.length) return [...head, el('p', { class: 'empty' }, 'これからの献立は、まだありません。')];
+
+  const dates = choices.filter((date) => !skippedDates.has(date));
+  const allSelected = dates.length === choices.length;
+  const redraw = (focusId) => {
+    const top = window.scrollY;
+    render();
+    window.scrollTo(0, top);
+    document.getElementById(focusId)?.focus({ preventScroll: true });
+  };
+  head.push(
+    el('div', { class: 'date-head' },
+      el('p', { id: 'date-label' }, '買い物する献立の日'),
+      choices.length > 1 ? el('button', { type: 'button', id: 'date-all', class: 'btn', onclick: () => {
+        choices.forEach((date) => (allSelected ? skippedDates.add(date) : skippedDates.delete(date)));
+        redraw('date-all');
+      } }, allSelected ? 'すべて外す' : 'すべて選ぶ') : null),
+    el('div', { class: 'date-choices', role: 'group', 'aria-labelledby': 'date-label' }, choices.map((date) => {
+      const id = `date-${date}`;
+      const button = choiceButton(shortDate(date), !skippedDates.has(date), () => {
+        if (!skippedDates.delete(date)) skippedDates.add(date);
+        redraw(id);
+      });
+      button.id = id;
+      return button;
+    })));
+  if (!dates.length) return [...head, el('p', { class: 'empty' }, '日にちを選ぶと、必要な食材が出ます。')];
   if (!ready(dates)) return [...head, el('p', { class: 'empty' }, '読み込んでいます…')];
 
   const items = collect(dates.filter((date) => details.has(date)).map((date) => details.get(date)));
