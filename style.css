@@ -198,16 +198,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 10px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .step-no { color: var(--indigo); font-size: 32px; font-weight: 700; line-height: 1.05; text-align: center; font-variant-numeric: tabular-nums; }
 .steps p { font-size: 19px; line-height: 1.8; }
-.steps b, .split-box b { color: var(--indigo); font-weight: 700; white-space: nowrap; }
+.steps b { color: var(--indigo); font-weight: 700; white-space: nowrap; }
 .steps li.split-step { margin: 12px -10px; padding: 16px 10px; border: 0; border-radius: 16px; background: var(--yellow-soft); box-shadow: inset 0 0 0 3px var(--yellow); }
 .split-mark { display: inline-block; margin-bottom: 6px; padding: 2px 14px; border-radius: 99px; background: var(--yellow); font-size: 16px; font-weight: 700; }
-
-.split-box { margin-top: 32px; border-radius: 20px; background: var(--yellow-soft); box-shadow: inset 0 0 0 3px var(--yellow); overflow: hidden; }
-.split-head { padding: 12px 18px; background: var(--yellow); }
-.split-head h2 { font-size: 22px; line-height: 1.4; }
-.split-age { padding: 16px 18px; }
-.split-age + .split-age { border-top: 1px solid #f0d58a; }
-.split-age h3 { font-size: 20px; }
 
 /* ボタン */
 .btn {
@@ -226,12 +219,29 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .choices .btn { padding: 6px 4px; }
 
 /* 買い物リスト */
-.date-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
-.date-head p { color: var(--sub); font-size: 16px; font-weight: 700; }
-.date-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-top: 10px; }
-.date-choices .btn { padding: 6px 4px; white-space: nowrap; }
-.date-choices .btn[aria-pressed="true"]::before { content: "✓ "; }
-.date-choices .btn[aria-pressed="false"] { background: var(--paper); box-shadow: inset 0 0 0 1px #8b95ad; color: var(--sub); }
+.date-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.date-head p { font-size: 16px; font-weight: 700; }
+.date-head span { margin-left: 4px; color: var(--sub); font-weight: 400; }
+.text-btn { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--indigo); font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+/* カレンダーの1週のように、7日分までを横1列に並べる */
+.date-choices {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 60px));
+  justify-content: space-between;
+  width: fit-content;
+  min-width: min(100%, calc(var(--columns) * 60px + 12px));
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.date-choices button { display: grid; justify-items: center; gap: 2px; min-height: 66px; padding: 4px 0; border: 0; background: none; line-height: 1.3; cursor: pointer; }
+.choice-week { color: var(--sub); font-size: 14px; font-weight: 700; }
+.sun .choice-week { color: var(--sun); }
+.sat .choice-week { color: var(--sat); }
+.choice-date { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--sub); font-size: 18px; font-variant-numeric: tabular-nums; }
+.date-choices [aria-pressed="true"] .choice-date { background: var(--indigo); color: #fff; font-weight: 700; }
+.date-choices [aria-pressed="false"] .choice-date { box-shadow: inset 0 0 0 1px var(--line); }
 .shop-tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }
 .left { font-size: 18px; font-weight: 700; }
 .left b { font-size: 30px; line-height: 1; }

@@ -50,6 +50,11 @@ function shortDate(text) {
   return `${date.getMonth() + 1}/${date.getDate()}(${WEEKDAYS[date.getDay()]})`;
 }
 
+function monthDay(text) {
+  const date = toDate(text);
+  return `${date.getMonth() + 1}/${date.getDate()}`;
+}
+
 // ---------- 分量 ----------
 function numberLabel(value) {
   const rounded = Math.round(value * 100) / 100;
@@ -203,7 +208,6 @@ function dishScreen(date, m, d) {
   if (!dish || !occurrences.get(dish.name)?.some((o) => o.date === date && o.m === m && o.d === d)) {
     return [back, el('p', { class: 'empty' }, 'この料理は見つかりませんでした。')];
   }
-  const split = dish.split;
   const ingredients = el('section', { class: 'block' },
     el('h2', {}, '材料 ', el('span', { class: 'servings' }, '大人2人と子ども2人の合計')),
     el('ul', { class: 'ingredients' }, dish.ingredients.map((item) => el('li', {},
@@ -212,15 +216,11 @@ function dishScreen(date, m, d) {
   const steps = el('section', { class: 'block' },
     el('h2', {}, '作り方'),
     el('ol', { class: 'steps' }, dish.steps.map((step, i) => {
-      const isSplit = split.step === i + 1;
+      const isSplit = dish.split.step === i + 1;
       return el('li', { class: isSplit ? 'split-step' : '' },
         el('span', { class: 'step-no' }, String(i + 1)),
         el('div', {}, isSplit ? el('span', { class: 'split-mark' }, 'ここで取り分け') : null, withAmounts(step)));
     })));
-  const splitBox = el('section', { class: 'split-box' },
-    el('div', { class: 'split-head' }, el('h2', {}, '取り分け'), el('p', {}, `手順${split.step}で取り分けます`)),
-    el('div', { class: 'split-age' }, el('h3', {}, '4歳向け'), withAmounts(split.age4)),
-    el('div', { class: 'split-age' }, el('h3', {}, '2歳向け'), withAmounts(split.age2)));
   const jump = (label, target) => el('button', { type: 'button', onclick: () => target.scrollIntoView() }, label);
   return [
     back,
@@ -230,7 +230,7 @@ function dishScreen(date, m, d) {
     el('div', { class: 'dish-bar' },
       dishSwitch(details.get(date), m, d),
       el('div', { class: 'jump' }, jump('材料', ingredients), jump('作り方', steps))),
-    ingredients, steps, splitBox,
+    ingredients, steps,
   ];
 }
 
@@ -283,7 +283,9 @@ function itemRow(item) {
   box.dataset.name = item.name;
   box.checked = done;
   const amounts = [...item.amounts].map(([unit, amount]) => amountLabel(amount, unit)).join(' ＋ ');
-  const dates = [...item.dates].map(shortDate).join('、');
+  // 日数が多い食材は、日付を並べずに期間と日数でまとめる
+  const all = [...item.dates].map(shortDate);
+  const dates = all.length > 3 ? `${all[0]}〜${all[all.length - 1]}の${all.length}日分` : all.join('、');
   return el('li', {}, el('label', { class: done ? 'item done' : 'item' },
     box,
     el('span', { class: 'item-name' },
@@ -306,19 +308,23 @@ function shoppingScreen() {
   };
   head.push(
     el('div', { class: 'date-head' },
-      el('p', { id: 'date-label' }, '買い物する献立の日'),
-      choices.length > 1 ? el('button', { type: 'button', id: 'date-all', class: 'btn', onclick: () => {
+      el('p', { id: 'date-label' }, '買い物する日 ',
+        el('span', {}, choices.length > 1 ? `${monthDay(choices[0])}〜${monthDay(choices[choices.length - 1])}` : monthDay(choices[0]))),
+      choices.length > 1 ? el('button', { type: 'button', id: 'date-all', class: 'text-btn', onclick: () => {
         choices.forEach((date) => (allSelected ? skippedDates.add(date) : skippedDates.delete(date)));
         redraw('date-all');
       } }, allSelected ? 'すべて外す' : 'すべて選ぶ') : null),
-    el('div', { class: 'date-choices', role: 'group', 'aria-labelledby': 'date-label' }, choices.map((date) => {
+    el('div', { class: 'date-choices', role: 'group', 'aria-labelledby': 'date-label', style: `--columns: ${Math.min(choices.length, 7)}` }, choices.map((date) => {
       const id = `date-${date}`;
-      const button = choiceButton(shortDate(date), !skippedDates.has(date), () => {
-        if (!skippedDates.delete(date)) skippedDates.add(date);
-        redraw(id);
-      });
-      button.id = id;
-      return button;
+      const day = toDate(date);
+      return el('button', {
+        type: 'button', id, class: { 0: 'sun', 6: 'sat' }[day.getDay()] || '', 'aria-label': dateLabel(date), 'aria-pressed': String(!skippedDates.has(date)),
+        onclick: () => {
+          if (!skippedDates.delete(date)) skippedDates.add(date);
+          redraw(id);
+        },
+      }, el('span', { class: 'choice-week' }, WEEKDAYS[day.getDay()]),
+        el('span', { class: 'choice-date' }, String(day.getDate())));
     })));
   if (!dates.length) return [...head, el('p', { class: 'empty' }, '日にちを選ぶと、必要な食材が出ます。')];
   if (!ready(dates)) return [...head, el('p', { class: 'empty' }, '読み込んでいます…')];
