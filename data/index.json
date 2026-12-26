@@ -1,0 +1,5 @@
+{"days":[
+{"date":"2026-12-28","meals":[{"meal":"夕食","dishes":[{"name":"鶏じゃが","kind":"主菜","minutes":40},{"name":"ほうれん草のごま和え","kind":"副菜","minutes":10},{"name":"大根と油揚げのみそ汁","kind":"汁物","minutes":15}]}]},
+{"date":"2026-12-30","meals":[{"meal":"夕食","dishes":[{"name":"鮭のちゃんちゃん焼き","kind":"主菜","minutes":25},{"name":"大根とツナのさっと煮","kind":"副菜","minutes":20},{"name":"コーンと卵のスープ","kind":"汁物","minutes":10}]}]},
+{"date":"2027-01-01","meals":[{"meal":"夕食","dishes":[{"name":"豆腐ハンバーグ","kind":"主菜","minutes":35},{"name":"にんじんしりしり","kind":"副菜","minutes":15},{"name":"豆腐とわかめのみそ汁","kind":"汁物","minutes":10}]}]}
+]}
