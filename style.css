@@ -154,17 +154,30 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .dish-history summary { min-height: 44px; padding-top: 8px; color: var(--indigo); font-weight: 700; cursor: pointer; }
 .dish-history li a { display: flex; align-items: center; min-height: 48px; border-top: 1px solid #cbd6ec; text-decoration: underline; text-underline-offset: 4px; }
 
-.jump {
+.dish-bar {
   position: sticky;
   top: 0;
   z-index: 4;
-  display: flex;
+  display: grid;
   gap: 8px;
   margin: 16px -18px 0;
   padding: 10px 18px;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
+.jump, .dish-switch { display: flex; gap: 8px; }
+.dish-switch a {
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 4px solid var(--line);
+  color: var(--sub);
+  font-weight: 700;
+  text-align: center;
+}
+.dish-switch a[aria-current="page"] { border-color: var(--indigo); color: var(--indigo); }
 .jump button {
   flex: 1;
   min-height: 48px;
@@ -175,9 +188,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
   font-weight: 700;
   cursor: pointer;
 }
-.jump button.to-split { background: var(--yellow); color: var(--ink); }
 
-.block { padding-top: 28px; scroll-margin-top: 62px; }
+.block { padding-top: 28px; scroll-margin-top: 112px; }
 .block > h2 { margin-bottom: 6px; font-size: 22px; line-height: 1.4; }
 .servings { color: var(--sub); font-size: 15px; font-weight: 400; }
 .ingredients li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
@@ -190,7 +202,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .steps li.split-step { margin: 12px -10px; padding: 16px 10px; border: 0; border-radius: 16px; background: var(--yellow-soft); box-shadow: inset 0 0 0 3px var(--yellow); }
 .split-mark { display: inline-block; margin-bottom: 6px; padding: 2px 14px; border-radius: 99px; background: var(--yellow); font-size: 16px; font-weight: 700; }
 
-.split-box { margin-top: 32px; border-radius: 20px; background: var(--yellow-soft); box-shadow: inset 0 0 0 3px var(--yellow); overflow: hidden; scroll-margin-top: 80px; }
+.split-box { margin-top: 32px; border-radius: 20px; background: var(--yellow-soft); box-shadow: inset 0 0 0 3px var(--yellow); overflow: hidden; }
 .split-head { padding: 12px 18px; background: var(--yellow); }
 .split-head h2 { font-size: 22px; line-height: 1.4; }
 .split-age { padding: 16px 18px; }

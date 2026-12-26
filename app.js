@@ -5,6 +5,7 @@ const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const FREE_UNITS = ['少々', '適量'];
 const CHECK_KEY = 'kondate-checks-v1';
 const RELOAD_AFTER_MS = 10 * 60 * 1000;
+const RESTART_KEY = 'kondate-restart-v1';
 const AMOUNT_IN_TEXT = /((?:大さじ|小さじ)\d+(?:と\d\/\d|\/\d)?|\d+(?:ml|g)|少々)/;
 
 const view = document.getElementById('view');
@@ -178,6 +179,20 @@ function dishHistory(name, date, m, d) {
       el('ul', {}, others.map((o) => el('li', {}, el('a', { href: dishPath(o.date, o.m, o.d) },
         `${dateLabel(o.date)}${o.date > today() ? '　予定' : ''}`))))) : null);
 }
+// 同じ日の料理を行き来するボタン。同じ種類が2品あれば番号を付ける
+function dishSwitch(day, m, d) {
+  const all = day.meals.flatMap((meal, mi) => meal.dishes.map((dish, di) => ({ meal: meal.meal, name: dish.name, kind: dish.kind, mi, di })));
+  if (all.length < 2) return null;
+  return el('nav', { class: 'dish-switch', 'aria-label': '同じ日の料理' }, all.map((dish) => {
+    const same = all.filter((other) => other.mi === dish.mi && other.kind === dish.kind);
+    const label = `${day.meals.length > 1 ? `${dish.meal} ` : ''}${dish.kind}${same.length > 1 ? same.indexOf(dish) + 1 : ''}`;
+    return el('a', {
+      href: dishPath(day.date, dish.mi, dish.di),
+      'aria-label': `${label} ${dish.name}`,
+      'aria-current': dish.mi === m && dish.di === d ? 'page' : null,
+    }, label);
+  }));
+}
 function dishScreen(date, m, d) {
   const back = el('a', { class: 'back', href: '#/' }, '‹ 献立にもどる');
   if (!days.some((day) => day.date === date)) return [back, el('p', { class: 'empty' }, 'この料理は見つかりませんでした。')];
@@ -206,13 +221,15 @@ function dishScreen(date, m, d) {
     el('div', { class: 'split-head' }, el('h2', {}, '取り分け'), el('p', {}, `手順${split.step}で取り分けます`)),
     el('div', { class: 'split-age' }, el('h3', {}, '4歳向け'), withAmounts(split.age4)),
     el('div', { class: 'split-age' }, el('h3', {}, '2歳向け'), withAmounts(split.age2)));
-  const jump = (label, target, name) => el('button', { type: 'button', class: name, onclick: () => target.scrollIntoView() }, label);
+  const jump = (label, target) => el('button', { type: 'button', onclick: () => target.scrollIntoView() }, label);
   return [
     back,
     el('h1', {}, dish.name),
     el('p', { class: 'detail-meta' }, `${dateLabel(date)} ${meal.meal}・${dish.kind}・約${dish.minutes}分`),
     dishHistory(dish.name, date, m, d),
-    el('div', { class: 'jump' }, jump('材料', ingredients, ''), jump('作り方', steps, ''), jump('取り分け', splitBox, 'to-split')),
+    el('div', { class: 'dish-bar' },
+      dishSwitch(details.get(date), m, d),
+      el('div', { class: 'jump' }, jump('材料', ingredients), jump('作り方', steps))),
     ingredients, steps, splitBox,
   ];
 }
@@ -417,12 +434,43 @@ async function refresh() {
   window.scrollTo(0, top);
 }
 
+// ---------- アプリの更新 ----------
+// ブラウザに残った古い版で動いていたら、新しい版で開き直す
+const appFiles = [location.pathname + location.search, 'app.js', 'style.css'];
+async function readAppFiles(cache) {
+  return Promise.all(appFiles.map(async (file) => {
+    const response = await fetch(file, { cache });
+    if (!response.ok) throw new Error(`${file}: ${response.status}`);
+    return response.text();
+  }));
+}
+const runningFiles = readAppFiles('force-cache').catch(() => null);
+let restartedAt = 0;
+try {
+  const saved = JSON.parse(sessionStorage.getItem(RESTART_KEY));
+  if (saved) { restartedAt = saved.at; saved.skipped.forEach((date) => skippedDates.add(date)); }
+  sessionStorage.removeItem(RESTART_KEY);
+} catch { /* 保存できない設定のブラウザでは、日にちの選択だけが元に戻る */ }
+async function updateApp() {
+  try {
+    const running = await runningFiles;
+    const latest = await readAppFiles('no-cache');
+    // 続けて何度も開き直さないよう、直前に開き直したときは見送る
+    if (!running || Date.now() - restartedAt < 60 * 1000 || latest.every((text, i) => text === running[i])) return;
+    sessionStorage.setItem(RESTART_KEY, JSON.stringify({ at: Date.now(), skipped: [...skippedDates] }));
+    location.reload();
+  } catch { /* 電波が悪いときは、今の版のまま使う */ }
+}
+
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 window.addEventListener('scroll', () => {
   if (currentHash === location.hash) scrollPositions[currentHash || '#/'] = window.scrollY;
 }, { passive: true });
 window.addEventListener('hashchange', () => { if (loadedAt) navigate(); });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && loadedAt && Date.now() - loadedAt >= RELOAD_AFTER_MS) refresh();
+  if (document.visibilityState !== 'visible' || !loadedAt || Date.now() - loadedAt < RELOAD_AFTER_MS) return;
+  refresh();
+  if (!location.hash.startsWith('#/dish')) updateApp(); // 料理中は画面を開き直さない
 });
 start();
+updateApp();
