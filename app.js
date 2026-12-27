@@ -14,6 +14,7 @@ let days = [];                  // 一覧（日付、料理名、種類、時間
 let details = new Map();        // 日付ごとの詳しい献立。必要になった日だけ読み込む
 const loading = new Map();
 const failed = new Set();
+let grams = {};                 // 野菜1単位あたりの重さの目安（g）
 let occurrences = new Map();    // 料理名 → 登場した日の一覧（日付順）
 let loadedAt = 0;
 let currentHash = null;
@@ -69,6 +70,13 @@ function amountLabel(amount, unit) {
   if (unit === 'g' || unit === 'ml') return String(Math.round(amount * 100) / 100) + unit;
   return numberLabel(amount) + unit;
 }
+
+// 個数や束で書いた野菜に添える重さの目安。目安がない食材には何も付けない
+function gramsNode(name, amount, unit) {
+  const each = grams[name]?.[unit];
+  return each && amount !== null ? el('span', { class: 'grams' }, `約${Math.round(each * amount)}g`) : null;
+}
+const GRAMS_NOTE = '野菜の「約○g」は、皮や芯なども含めた目安です。';
 
 // ---------- 画面の部品 ----------
 function el(tag, props, ...children) {
@@ -212,7 +220,8 @@ function dishScreen(date, m, d) {
     el('h2', {}, '材料 ', el('span', { class: 'servings' }, '大人2人と子ども2人の合計')),
     el('ul', { class: 'ingredients' }, dish.ingredients.map((item) => el('li', {},
       el('span', {}, item.name),
-      el('span', { class: 'amount' }, amountLabel(item.amount, item.unit))))));
+      el('span', { class: 'amount' }, amountLabel(item.amount, item.unit), gramsNode(item.name, item.amount, item.unit))))),
+    dish.ingredients.some((item) => gramsNode(item.name, item.amount, item.unit)) ? el('p', { class: 'grams-note' }, GRAMS_NOTE) : null);
   const steps = el('section', { class: 'block' },
     el('h2', {}, '作り方'),
     el('ol', { class: 'steps' }, dish.steps.map((step, i) => {
@@ -291,7 +300,7 @@ function itemRow(item) {
     el('span', { class: 'item-name' },
       el('span', { class: 'item-title' }, item.name),
       el('span', { class: 'item-days' }, `${dates}${partly ? '　※一部の日の分は購入済み' : ''}`)),
-    el('span', { class: 'amount' }, amounts)));
+    el('span', { class: 'amount' }, amounts, [...item.amounts].map(([unit, amount]) => gramsNode(item.name, amount, unit)))));
 }
 function shoppingScreen() {
   const choices = days.map((day) => day.date).filter((date) => date >= today());
@@ -350,7 +359,8 @@ function shoppingScreen() {
     ...SECTIONS.map((section) => {
       const rows = items.filter((item) => item.section === section);
       return rows.length ? el('section', { class: 'section' },
-        el('h2', {}, section), el('ul', {}, rows.map(itemRow))) : null;
+        el('h2', {}, section), el('ul', {}, rows.map(itemRow)),
+        section === '野菜・果物' ? el('p', { class: 'grams-note' }, GRAMS_NOTE) : null) : null;
     }),
   ];
 }
@@ -414,7 +424,10 @@ function navigate() {
 }
 async function start() {
   try {
-    setDays((await getJson('data/index.json')).days);
+    // 重さの目安は読み込めなくても、献立は表示する
+    const [index, table] = await Promise.all([getJson('data/index.json'), getJson('grams.json').catch(() => null)]);
+    grams = table?.items || {};
+    setDays(index.days);
   } catch {
     view.replaceChildren(
       el('p', { class: 'notice' }, '献立を読み込めませんでした。電波の良い場所で、もう一度お試しください。'),
@@ -442,7 +455,7 @@ async function refresh() {
 
 // ---------- アプリの更新 ----------
 // ブラウザに残った古い版で動いていたら、新しい版で開き直す
-const appFiles = [location.pathname + location.search, 'app.js', 'style.css'];
+const appFiles = [location.pathname + location.search, 'app.js', 'style.css', 'grams.json'];
 async function readAppFiles(cache) {
   return Promise.all(appFiles.map(async (file) => {
     const response = await fetch(file, { cache });

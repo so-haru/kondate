@@ -195,6 +195,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .ingredients li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
 .amount { flex: none; max-width: 56%; font-weight: 700; text-align: right; }
 
+.grams { display: inline-block; margin-left: 8px; color: var(--sub); font-size: 15px; font-weight: 400; }
+.grams-note { margin-top: 8px; color: var(--sub); font-size: 14px; }
+
 .steps li { display: grid; grid-template-columns: 40px 1fr; gap: 10px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .step-no { color: var(--indigo); font-size: 32px; font-weight: 700; line-height: 1.05; text-align: center; font-variant-numeric: tabular-nums; }
 .steps p { font-size: 19px; line-height: 1.8; }
