@@ -1,4 +1,4 @@
 {"days":[
 {"date":"2026-12-27","meals":[{"meal":"夕食","dishes":[{"name":"豚こまと白菜のうま煮","kind":"主菜","minutes":25},{"name":"かぼちゃの甘煮","kind":"副菜","minutes":20}]}]},
-{"date":"2026-12-28","meals":[{"meal":"夕食","dishes":[{"name":"鶏肉と玉ねぎの卵とじ","kind":"主菜","minutes":25},{"name":"ほうれん草とにんじんのナムル","kind":"副菜","minutes":15}]}]}
+{"date":"2026-12-28","meals":[{"meal":"夕食","dishes":[{"name":"鶏肉と玉ねぎの卵とじ","kind":"主菜","minutes":20},{"name":"ほうれん草とにんじんのナムル","kind":"副菜","minutes":10}]}]}
 ]}
